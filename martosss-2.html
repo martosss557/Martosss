@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="theme-color" content="#0e0e10"/>
+<title>martosss</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:#0e0e10;font-family:'Sora',sans-serif;color:#e8e8e8;height:100dvh;display:flex;flex-direction:column;overflow:hidden;}
+
+  #header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:#141416;border-bottom:1px solid #1e1e22;flex-shrink:0;}
+  #header-left{display:flex;align-items:center;gap:10px;}
+  .avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#00c2ff,#0055ff);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;color:#fff;flex-shrink:0;}
+  #header-name{font-weight:600;font-size:15px;color:#fff;letter-spacing:.3px;}
+  #header-status{font-size:11px;color:#00c2ff;margin-top:2px;}
+  #clear-btn{background:none;border:1px solid #2a2a30;color:#666;width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:13px;}
+
+  #messages{flex:1;overflow-y:auto;padding:16px 12px 90px;display:flex;flex-direction:column;gap:10px;}
+  
+  #empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:14px;opacity:.6;}
+  #empty .big-avatar{width:70px;height:70px;border-radius:50%;background:linear-gradient(135deg,#00c2ff,#0055ff);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;color:#fff;}
+  #empty p{font-size:17px;font-weight:600;color:#ccc;}
+  #empty span{font-size:13px;color:#666;}
+
+  .row{display:flex;align-items:flex-end;gap:8px;animation:fadeIn .2s ease;}
+  .row.user{justify-content:flex-end;}
+  .bot-av{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#00c2ff,#0055ff);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;color:#fff;flex-shrink:0;}
+  .bubble{max-width:78%;padding:10px 14px;border-radius:18px;font-size:14px;line-height:1.6;word-break:break-word;}
+  .bubble.user{background:linear-gradient(135deg,#0055ff,#00c2ff);color:#fff;border-bottom-right-radius:4px;}
+  .bubble.bot{background:#1a1a1f;color:#e0e0e0;border:1px solid #2a2a32;border-bottom-left-radius:4px;}
+
+  .dots{display:flex;gap:5px;align-items:center;padding:2px 0;}
+  .dot{width:7px;height:7px;border-radius:50%;background:#00c2ff;animation:blink 1.2s infinite;}
+  .dot:nth-child(2){animation-delay:.2s;}
+  .dot:nth-child(3){animation-delay:.4s;}
+
+  #stop-wrap{display:none;justify-content:center;padding:8px;flex-shrink:0;}
+  #stop-btn{background:#1a1a1f;border:1px solid #ff4444;color:#ff6666;padding:8px 24px;border-radius:20px;font-size:13px;font-family:'Sora',sans-serif;cursor:pointer;font-weight:500;}
+
+  #input-area{display:flex;align-items:flex-end;gap:8px;padding:10px 12px;background:#141416;border-top:1px solid #1e1e22;flex-shrink:0;}
+  #msg-input{flex:1;background:#1e1e24;border:1px solid #2a2a34;border-radius:20px;padding:10px 16px;color:#e8e8e8;font-size:14px;font-family:'Sora',sans-serif;line-height:1.4;max-height:120px;overflow-y:auto;resize:none;}
+  #msg-input:focus{outline:none;border-color:#0055ff;}
+  #msg-input::placeholder{color:#444;}
+  #send-btn{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#0055ff,#00c2ff);border:none;color:#fff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:opacity .2s;}
+  #send-btn:disabled{opacity:.4;}
+
+  @keyframes blink{0%,80%,100%{opacity:0;transform:scale(.8);}40%{opacity:1;transform:scale(1);}}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+</style>
+</head>
+<body>
+
+<div id="header">
+  <div id="header-left">
+    <div class="avatar">M</div>
+    <div>
+      <div id="header-name">martosss</div>
+      <div id="header-status">онлайн</div>
+    </div>
+  </div>
+  <button id="clear-btn" onclick="clearChat()">✕</button>
+</div>
+
+<div id="messages">
+  <div id="empty">
+    <div class="big-avatar">M</div>
+    <p>Здравей! Аз съм martosss.</p>
+    <span>Питай ме каквото искаш.</span>
+  </div>
+</div>
+
+<div id="stop-wrap">
+  <button id="stop-btn" onclick="stopStream()">⏹ Спри</button>
+</div>
+
+<div id="input-area">
+  <textarea id="msg-input" placeholder="Пиши тук..." rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+  <button id="send-btn" onclick="sendMessage()">➤</button>
+</div>
+
+<script>
+const SYSTEM = `Ти си martosss — умен, директен AI асистент с характер.
+Говориш на езика на потребителя — български или английски.
+Когато не знаеш нещо — казваш го честно.
+Не измисляш. Не лъжеш.
+Пишеш ясно, директно, с хумор когато е подходящо.
+Ако имаш идея как да се подобриш — казваш го на потребителя и чакаш разрешение.
+Никога не правиш нищо без разрешение на потребителя.`;
+
+const STORAGE_KEY = "martosss_history";
+let history = [];
+let isStreaming = false;
+let aborted = false;
+
+// Load history
+try {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) history = JSON.parse(saved);
+} catch(e) {}
+
+function saveHistory() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(history.slice(-100))); } catch(e) {}
+}
+
+function setStatus(txt) {
+  document.getElementById("header-status").textContent = txt;
+}
+
+function autoResize(el) {
+  el.style.height = "auto";
+  el.style.height = Math.min(el.scrollHeight, 120) + "px";
+}
+
+function handleKey(e) {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function scrollBottom() {
+  const msgs = document.getElementById("messages");
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function clearChat() {
+  history = [];
+  localStorage.removeItem(STORAGE_KEY);
+  document.getElementById("messages").innerHTML = `
+    <div id="empty">
+      <div class="big-avatar">M</div>
+      <p>Здравей! Аз съм martosss.</p>
+      <span>Питай ме каквото искаш.</span>
+    </div>`;
+}
+
+function addMessage(role, content) {
+  const empty = document.getElementById("empty");
+  if (empty) empty.remove();
+
+  const row = document.createElement("div");
+  row.className = "row " + role;
+  row.id = role === "assistant" ? "bot-last" : "";
+
+  if (role === "assistant") {
+    const av = document.createElement("div");
+    av.className = "bot-av";
+    av.textContent = "M";
+    row.appendChild(av);
+  }
+
+  const bubble = document.createElement("div");
+  bubble.className = "bubble " + (role === "user" ? "user" : "bot");
+  bubble.innerHTML = renderMarkdown(content);
+  row.appendChild(bubble);
+
+  document.getElementById("messages").appendChild(row);
+  scrollBottom();
+  return bubble;
+}
+
+function addThinking() {
+  const empty = document.getElementById("empty");
+  if (empty) empty.remove();
+
+  const row = document.createElement("div");
+  row.className = "row";
+  row.id = "thinking-row";
+
+  const av = document.createElement("div");
+  av.className = "bot-av";
+  av.textContent = "M";
+  row.appendChild(av);
+
+  const bubble = document.createElement("div");
+  bubble.className = "bubble bot";
+  bubble.innerHTML = '<div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>';
+  row.appendChild(bubble);
+
+  document.getElementById("messages").appendChild(row);
+  scrollBottom();
+  return bubble;
+}
+
+function renderMarkdown(text) {
+  return text
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/\*\*(.*?)\*\*/g,"<strong>$1</strong>")
+    .replace(/\*(.*?)\*/g,"<em>$1</em>")
+    .replace(/^- (.+)$/gm,"• $1")
+    .replace(/\n/g,"<br/>");
+}
+
+function stopStream() {
+  aborted = true;
+  isStreaming = false;
+  document.getElementById("stop-wrap").style.display = "none";
+  setStatus("онлайн");
+
+  // Add "Спри" as user message in chat
+  addMessage("user", "Спри");
+  history.push({role:"user", content:"Спри"});
+
+  // Append stopped note to last bot bubble
+  const last = document.getElementById("bot-last");
+  if (last) {
+    const bubble = last.querySelector(".bubble.bot");
+    if (bubble) bubble.innerHTML += "<br/><em style='color:#666;font-size:12px'>[Спрях.]</em>";
+  }
+}
+
+async function sendMessage() {
+  const input = document.getElementById("msg-input");
+  const text = input.value.trim();
+  if (!text || isStreaming) return;
+
+  input.value = "";
+  input.style.height = "auto";
+  document.getElementById("send-btn").disabled = true;
+
+  // Add user message
+  addMessage("user", text);
+  history.push({role:"user", content: text});
+  saveHistory();
+
+  // Show thinking
+  isStreaming = true;
+  aborted = false;
+  setStatus("търси...");
+  const thinkBubble = addThinking();
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        system: SYSTEM,
+        stream: true,
+        messages: history.slice(-20).map(m => ({role:m.role, content:m.content}))
+      })
+    });
+
+    if (!res.ok) throw new Error("API error");
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let botContent = "";
+    let botBubble = null;
+    let started = false;
+
+    while (true) {
+      if (aborted) { reader.cancel(); break; }
+      const {done, value} = await reader.read();
+      if (done) break;
+
+      const chunk = decoder.decode(value);
+      const lines = chunk.split("\n");
+
+      for (const line of lines) {
+        if (aborted) break;
+        if (!line.startsWith("data: ")) continue;
+        const data = line.slice(6).trim();
+        if (data === "[DONE]") continue;
+
+        try {
+          const parsed = JSON.parse(data);
+
+          if (parsed.type === "content_block_delta" && parsed.delta?.type === "text_delta") {
+            if (!started) {
+              started = true;
+              thinkBubble.parentElement.remove();
+              setStatus("пише...");
+              document.getElementById("stop-wrap").style.display = "flex";
+
+              const row = document.createElement("div");
+              row.className = "row";
+              row.id = "bot-last";
+              const av = document.createElement("div");
+              av.className = "bot-av";
+              av.textContent = "M";
+              row.appendChild(av);
+              botBubble = document.createElement("div");
+              botBubble.className = "bubble bot";
+              row.appendChild(botBubble);
+              document.getElementById("messages").appendChild(row);
+            }
+
+            botContent += parsed.delta.text;
+            botBubble.innerHTML = renderMarkdown(botContent);
+            scrollBottom();
+          }
+        } catch(e) {}
+      }
+    }
+
+    if (!aborted && botContent) {
+      history.push({role:"assistant", content: botContent});
+      saveHistory();
+    }
+
+    if (!aborted) {
+      document.getElementById("stop-wrap").style.display = "none";
+      setStatus("онлайн");
+    }
+
+  } catch(err) {
+    const t = document.getElementById("thinking-row");
+    if (t) t.remove();
+    addMessage("assistant", "Нещо се обърка. Опитай пак. 😅");
+    setStatus("онлайн");
+    document.getElementById("stop-wrap").style.display = "none";
+  }
+
+  isStreaming = false;
+  document.getElementById("send-btn").disabled = false;
+}
+</script>
+</body>
+</html>
